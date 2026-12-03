@@ -3,16 +3,31 @@ name: Mediarama Site CI
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: ['verify/**']
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  security_baseline:
+    name: Security baseline
+    uses: cemfirat/repository-governance/.github/workflows/security-baseline.yml@ec1be34967aeac3ca9c187cc1cdba020ef97c943
+    with:
+      profile: source
+
   validate:
+    needs: security_baseline
+    if: always()
     name: Validate site README
     runs-on: ubuntu-latest
 
     steps:
+      - name: Require actual security baseline success
+        if: needs.security_baseline.result != 'success'
+        run: exit 1
+
       - uses: actions/checkout@v4
 
       - name: Validate repository README
